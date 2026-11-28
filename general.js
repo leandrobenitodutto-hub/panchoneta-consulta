@@ -68,7 +68,7 @@ async function leerVenecia(desde, hasta) {
   const pag = 1000;
   for (let desdeFila = 0; desdeFila < 200000; desdeFila += pag) {
     const url = `${VENECIA_URL}/rest/v1/ventas?select=id,fecha,hora,sucursal_id,total,costo_total,forma_pago` +
-      `&fecha=gte.${desde}&fecha=lte.${hasta}&forma_pago=neq.consumo&order=id.asc&limit=${pag}&offset=${desdeFila}`;
+      `&fecha=gte.${desde}&fecha=lte.${hasta}&order=id.asc&limit=${pag}&offset=${desdeFila}`;
     const r = await fetch(url, { headers: { apikey: VENECIA_KEY, Authorization: "Bearer " + VENECIA_KEY } });
     if (!r.ok) throw new Error("Venecia: error " + r.status);
     const lote = await r.json();
@@ -88,8 +88,8 @@ async function leerKiosco(desde, hasta) {
   const r = await fetch(`${kioscoUrl()}/api/ventas?desde=${desde}&hasta=${hasta}`, { headers: { "x-clave": clave } });
   const j = await r.json().catch(() => ({}));
   if (!r.ok || !j.ok) throw new Error("Kiosco: " + (j.error || "error " + r.status));
+  // Incluye los consumos del personal (pagan con descuento), igual que el sistema del kiosco
   return (j.ventas || [])
-    .filter((v) => v.formaPago !== "consumo") // consumos del personal / dueño no son ventas
     .map((v) => ({ local: "kiosco", fecha: v.fecha, hora: horaNum(v.hora), ingresos: Number(v.total) || 0, costo: Number(v.costo) || 0 }));
 }
 
