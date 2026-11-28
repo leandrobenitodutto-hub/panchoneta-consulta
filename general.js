@@ -25,7 +25,9 @@ let CF_GENERAL = { ven_sarmiento: 5700000, ven_shopping: 4000000, kiosco: 0 };
 const CF_PCH_NOMBRE = { pch_sarmiento: "Bv. Sarmiento", pch_terminal: "Terminal de Ómnibus", pch_shopping: "Villa María Shopping" };
 const cfDe = (id) => Number(CF_PCH_NOMBRE[id] ? CF_DEFAULT[CF_PCH_NOMBRE[id]] : CF_GENERAL[id]) || 0;
 
-const kioscoUrl = () => (localStorage.getItem("kiosco_url") || KIOSCO_URL_DEFAULT).replace(/\/+$/, "");
+// La dirección vieja (kiosco-pro.vercel.app) no es la del kiosco: si quedó guardada, se corrige sola
+try { if (/\/\/kiosco-pro\.vercel\.app/.test(localStorage.getItem("kiosco_url") || "")) localStorage.removeItem("kiosco_url"); } catch (e) {}
+const kioscoUrl = () => (localStorage.getItem("kiosco_url") || KIOSCO_URL_DEFAULT).trim().replace(/\/+$/, "");
 const kioscoClave = () => localStorage.getItem("kiosco_clave") || "";
 
 // ─── Utilidades de fecha ───────────────────────────────────────────────────
