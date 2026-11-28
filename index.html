@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- v2026.09.29c -->
+<!DOCTYPE html><!-- v2026.11.27-general -->
 <html lang="es">
 <head>
 <meta charset="UTF-8">
@@ -118,6 +118,11 @@ table.dt tr:hover td{background:rgba(255,255,255,.02);}
 .actitle{font-weight:600;font-size:13px;margin-bottom:4px;color:var(--text);}
 .acdesc{font-size:12px;color:var(--text2);line-height:1.55;}
 
+/* MODO: PANEL GENERAL / PANCHONETA */
+.modos{display:flex;gap:6px;padding:10px 16px;background:var(--bg);border-bottom:1px solid var(--border);}
+.modo-btn{flex:1;padding:10px 8px;border-radius:8px;border:1px solid var(--border2);background:var(--s1);color:var(--muted);font-family:'Bebas Neue',sans-serif;font-size:15px;letter-spacing:1px;cursor:pointer;}
+.modo-btn.active{background:var(--mustard);color:#0c0b09;border-color:var(--mustard);}
+
 footer{padding:14px 16px;border-top:1px solid var(--border);display:flex;justify-content:space-between;font-size:10px;color:var(--muted);font-family:'DM Mono',monospace;flex-wrap:wrap;gap:4px;}
 </style>
 </head>
@@ -136,6 +141,11 @@ footer{padding:14px 16px;border-top:1px solid var(--border);display:flex;justify
     <button onclick="abrirCFModal()" title="Costos Fijos" style="background:var(--s1);border:1px solid var(--border);border-radius:8px;padding:8px 10px;color:var(--mustard);cursor:pointer;font-size:18px;flex-shrink:0">⚙️</button>
   </div>
 </header>
+
+<div class="modos">
+  <button class="modo-btn active" onclick="setModo('general',this)">🏢 Panel General</button>
+  <button class="modo-btn" onclick="setModo('panchoneta',this)">🌭 La Panchoneta</button>
+</div>
 
 <div class="filtros">
   <div class="filtro-group">
@@ -158,7 +168,21 @@ footer{padding:14px 16px;border-top:1px solid var(--border);display:flex;justify
     <div class="filtro-label">Hasta</div>
     <input type="date" class="filtro-input" id="inputHasta">
   </div>
-  <div class="filtro-group">
+  <div class="filtro-group" id="grupoLocalGeneral">
+    <div class="filtro-label">Local</div>
+    <select class="filtro-select" id="inputLocalGeneral" onchange="cambiarLocalGeneral()">
+      <option value="">Todos los locales</option>
+      <option value="neg:Panchoneta">🌭 La Panchoneta (3 locales)</option>
+      <option value="neg:Venecia">🍦 Venecia (2 locales)</option>
+      <option value="pch_sarmiento">Panchoneta Sarmiento</option>
+      <option value="pch_terminal">Panchoneta Terminal</option>
+      <option value="pch_shopping">Panchoneta Shopping</option>
+      <option value="ven_sarmiento">Venecia Sarmiento</option>
+      <option value="ven_shopping">Venecia Shopping</option>
+      <option value="kiosco">Kiosco</option>
+    </select>
+  </div>
+  <div class="filtro-group" id="grupoSucursalPancho" style="display:none">
     <div class="filtro-label">Sucursal</div>
     <select class="filtro-select" id="inputSucursal">
       <option value="">Todas las sucursales</option>
@@ -167,7 +191,7 @@ footer{padding:14px 16px;border-top:1px solid var(--border);display:flex;justify
       <option value="Shopping">Villa María Shopping</option>
     </select>
   </div>
-  <button class="btn-consultar" id="btnConsultar" onclick="consultar()">CONSULTAR</button>
+  <button class="btn-consultar" id="btnConsultar" onclick="consultarActual()">CONSULTAR</button>
 </div>
 
 <nav id="navBar" style="display:none">
@@ -916,6 +940,7 @@ async function consultar() {
 const GITHUB_REPO = "leandrobenitodutto-hub/panchoneta-consulta";
 const GITHUB_FILE = "costos.json";
 const CF_KEYS = ["Bv. Sarmiento", "Terminal de Ómnibus", "Villa María Shopping"];
+const CF_KEYS_GENERAL = [["ven_sarmiento","Venecia Sarmiento","#a070e0"],["ven_shopping","Venecia Shopping","#40c8b0"],["kiosco","Kiosco","#4898e0"]];
 
 let CF_DEFAULT = {
   "Bv. Sarmiento": 13000000,
@@ -929,6 +954,7 @@ async function cargarCFGitHub() {
     const res = await fetch(`https://raw.githubusercontent.com/${GITHUB_REPO}/main/${GITHUB_FILE}?t=` + Date.now());
     if(res.ok) {
       const data = await res.json();
+      if(data.general && typeof CF_GENERAL !== 'undefined') Object.assign(CF_GENERAL, data.general);
       if(data.sucursales) {
         CF_DEFAULT = data.sucursales;
         console.log('CF cargado desde GitHub:', CF_DEFAULT);
@@ -956,6 +982,15 @@ async function guardarCFGitHub() {
   if(!periodo) { status.textContent='⚠️ Ingresá el período'; status.style.color='#e04848'; return; }
 
   localStorage.setItem('gh_token', token);
+  // Datos del kiosco: quedan solo en este dispositivo (no se suben a GitHub)
+  const kUrl = document.getElementById('kioscoUrl'), kClave = document.getElementById('kioscoClave');
+  if(kUrl && kUrl.value.trim()) localStorage.setItem('kiosco_url', kUrl.value.trim());
+  if(kClave && kClave.value.trim()) localStorage.setItem('kiosco_clave', kClave.value.trim());
+  const nuevoGeneral = {};
+  CF_KEYS_GENERAL.forEach(([k]) => {
+    const el = document.getElementById('cfg_' + k);
+    if(el) nuevoGeneral[k] = parseInt(el.value.replace(/[^0-9]/g,'')) || 0;
+  });
 
   const nuevoCF = {};
   CF_KEYS.forEach(k => {
@@ -973,7 +1008,9 @@ async function guardarCFGitHub() {
     if(!getRes.ok) throw new Error('Token inválido o sin permisos');
     const fileData = await getRes.json();
 
-    const nuevoContenido = JSON.stringify({ ultimo_update: periodo, sucursales: nuevoCF }, null, 2);
+    let actual = {};
+    try { actual = JSON.parse(decodeURIComponent(escape(atob((fileData.content||'').replace(/\n/g,''))))); } catch(e) {}
+    const nuevoContenido = JSON.stringify({ ...actual, ultimo_update: periodo, sucursales: nuevoCF, general: { ...(actual.general||{}), ...nuevoGeneral } }, null, 2);
 
     const putRes = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/contents/${GITHUB_FILE}`, {
       method: 'PUT',
@@ -987,6 +1024,8 @@ async function guardarCFGitHub() {
     if(!putRes.ok) throw new Error('Error al guardar en GitHub');
 
     CF_DEFAULT = nuevoCF;
+    Object.assign(CF_GENERAL, nuevoGeneral);
+    if(typeof _gen !== 'undefined' && _gen) renderGeneral();
     btn.textContent = '✅ GUARDADO'; btn.style.background = '#48d888';
     status.textContent = `Costos de ${periodo} actualizados en todos los dispositivos.`; status.style.color = '#48d888';
     if(window._peData) renderPE(window._peData.data, window._peData.desde, window._peData.hasta);
@@ -1015,7 +1054,17 @@ function abrirCFModal() {
           style="flex:1;background:#0f0e0c;border:1px solid #2e2a24;border-radius:8px;padding:10px 14px;color:#ede8df;font-family:'DM Mono',monospace;font-size:14px;text-align:right;outline:none">
       </div>
     </div>`;
-  }).join('');
+  }).join('') + CF_KEYS_GENERAL.map(([k, nombre, color]) => `<div style="margin-bottom:12px">
+      <div style="font-size:9px;color:${color};letter-spacing:2px;text-transform:uppercase;font-weight:700;margin-bottom:6px">${nombre}</div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span style="color:#706860">$</span>
+        <input id="cfg_${k}" type="text" value="${(CF_GENERAL[k]||0).toLocaleString('es-AR')}"
+          oninput="this.value=this.value.replace(/[^0-9]/g,'')"
+          style="flex:1;background:#0f0e0c;border:1px solid #2e2a24;border-radius:8px;padding:10px 14px;color:#ede8df;font-family:'DM Mono',monospace;font-size:14px;text-align:right;outline:none">
+      </div>
+    </div>`).join('');
+  document.getElementById('kioscoUrl').value = localStorage.getItem('kiosco_url') || KIOSCO_URL_DEFAULT;
+  document.getElementById('kioscoClave').value = localStorage.getItem('kiosco_clave') || '';
   document.getElementById('cfModal').style.display = 'flex';
 }
 
@@ -1188,6 +1237,12 @@ Chart.defaults.font.size=11;
       <input id="cfPeriodo" type="text" placeholder="2026-08" style="width:100%;background:#0f0e0c;border:1px solid #2e2a24;border-radius:8px;padding:10px 14px;color:#ede8df;font-family:'DM Mono',monospace;font-size:13px;outline:none">
     </div>
     <div id="cfInputsModal" style="margin-bottom:14px"></div>
+    <div style="margin-bottom:14px;padding-top:12px;border-top:1px solid #2e2a24">
+      <div style="font-size:9px;color:#4898e0;letter-spacing:2px;text-transform:uppercase;font-weight:700;margin-bottom:6px">Acceso a ventas del Kiosco</div>
+      <input id="kioscoUrl" oninput="localStorage.setItem('kiosco_url',this.value.trim())" type="text" placeholder="https://kiosco-pro.vercel.app" style="width:100%;background:#0f0e0c;border:1px solid #2e2a24;border-radius:8px;padding:10px 14px;color:#ede8df;font-family:'DM Mono',monospace;font-size:12px;outline:none;margin-bottom:8px">
+      <input id="kioscoClave" oninput="localStorage.setItem('kiosco_clave',this.value.trim())" type="password" placeholder="Clave (COSTOS_CLAVE de Vercel)" style="width:100%;background:#0f0e0c;border:1px solid #2e2a24;border-radius:8px;padding:10px 14px;color:#ede8df;font-family:'DM Mono',monospace;font-size:12px;outline:none">
+      <div style="font-size:10px;color:#3a342c;margin-top:4px">Se guarda solo en este dispositivo</div>
+    </div>
     <div style="margin-bottom:16px">
       <div style="font-size:9px;color:#706860;letter-spacing:2px;text-transform:uppercase;margin-bottom:6px">GitHub Token</div>
       <input id="cfToken" type="password" placeholder="ghp_..." style="width:100%;background:#0f0e0c;border:1px solid #2e2a24;border-radius:8px;padding:10px 14px;color:#ede8df;font-family:'DM Mono',monospace;font-size:13px;outline:none">
@@ -1197,5 +1252,13 @@ Chart.defaults.font.size=11;
     <div id="cfStatus" style="margin-top:10px;font-size:12px;text-align:center;color:#706860"></div>
   </div>
 </div>
+<script src="general.js?v=20261127"></script>
+<script>
+// Arranca en el Panel General con el día de hoy
+document.getElementById("inputDesde").value = today();
+document.getElementById("inputHasta").value = today();
+document.querySelectorAll(".sc").forEach(b => b.classList.toggle("active", b.textContent.trim() === "Hoy"));
+consultarGeneral();
+</script>
 </body>
 </html>

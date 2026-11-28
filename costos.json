@@ -4,5 +4,10 @@
     "Bv. Sarmiento": 14000000,
     "Terminal de Ómnibus": 10200000,
     "Villa María Shopping": 6500000
+  },
+  "general": {
+    "ven_sarmiento": 5700000,
+    "ven_shopping": 4000000,
+    "kiosco": 0
   }
 }
