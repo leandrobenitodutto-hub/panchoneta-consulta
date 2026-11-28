@@ -194,8 +194,8 @@ function renderGeneral() {
     </div>`;
   }).join("");
 
-  // Tabla por hora (ordenada desde las 6 de la mañana hasta las 5 del día siguiente)
-  const ordenHoras = [...Array(24).keys()].map((i) => (i + 6) % 24);
+  // Tabla por hora (de 00 a 23)
+  const ordenHoras = [...Array(24).keys()];
   const hm = {};
   for (const f of filas) {
     hm[f.hora] = hm[f.hora] || { tot: 0, ord: 0 };
