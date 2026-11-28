@@ -6,7 +6,7 @@
 // ─── Fuentes de datos ───────────────────────────────────────────────────────
 const VENECIA_URL = "https://eusshllmrdwsudpskglz.supabase.co";
 const VENECIA_KEY = "sb_publishable_E6PL44dHt2PI7HI5W8r6pg_XD4ddqhg";
-const KIOSCO_URL_DEFAULT = "https://kiosco-pro.vercel.app";
+const KIOSCO_URL_DEFAULT = "https://kiosco-pro-six.vercel.app";
 
 // Locales: clave interna, nombre, negocio y color
 const LOCALES = [
