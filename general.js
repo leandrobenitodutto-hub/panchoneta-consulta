@@ -257,7 +257,16 @@ function renderGeneral() {
         <span style="color:${colorAv(avance)};font-weight:700">${avance.toFixed(1)}% del PE</span>
       </div>
       <div style="background:var(--border);border-radius:4px;height:8px"><div style="width:${Math.min(avance, 100)}%;background:${colorAv(avance)};height:100%;border-radius:4px"></div></div>
-      <div style="font-size:11px;margin-top:8px;color:var(--text2)">Resultado estimado del período: <b style="color:${resultado >= 0 ? "var(--green)" : "var(--red)"}">${resultado >= 0 ? "" : "−"}${n$(Math.abs(resultado))}</b></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
+        <div style="background:var(--s2);border:1px solid var(--border);border-radius:8px;padding:8px 12px">
+          <div style="font-size:9px;color:var(--muted);letter-spacing:1px;text-transform:uppercase">${ventas >= pePeriodo ? "PE superado por" : "Falta vender para el PE"}</div>
+          <div style="font-family:'Bebas Neue',sans-serif;font-size:20px;color:${ventas >= pePeriodo ? "var(--green)" : "var(--red)"}">${pePeriodo > 0 ? n$(Math.abs(pePeriodo - ventas)) : "—"}</div>
+        </div>
+        <div style="background:var(--s2);border:1px solid var(--border);border-radius:8px;padding:8px 12px">
+          <div style="font-size:9px;color:var(--muted);letter-spacing:1px;text-transform:uppercase">Resultado estimado</div>
+          <div style="font-family:'Bebas Neue',sans-serif;font-size:20px;color:${resultado >= 0 ? "var(--green)" : "var(--red)"}">${resultado >= 0 ? "" : "−"}${n$(Math.abs(resultado))}</div>
+        </div>
+      </div>
     </div>`;
 
   const peHTML = pe.map((r) => cardPE(r.l.nombre, r.l.color, r.cf, r.mg30, r.peMes, r.pePeriodo, r.ventas, r.avance, r.resultado)).join("");
