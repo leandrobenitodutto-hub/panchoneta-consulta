@@ -167,6 +167,10 @@ function renderGeneral() {
   const porLocal = agregarPorLocal(filas);
   const porLocal30 = agregarPorLocal(ult30.filas);
   const dias = diasEntre(desde, hasta);
+  // Si el filtro arranca el día 1 y no sale de ese mes (Este mes / Mes anterior), el PE se mide contra el mes completo
+  const modoMes = desde !== hasta && desde.endsWith("-01") && desde.slice(0, 7) === hasta.slice(0, 7);
+  const cfDelPeriodo = (cf) => modoMes ? cf : cf * 12 / 365 * dias;
+  const nomPE = modoMes ? "del mes" : "del período";
 
   const tot = visibles.reduce((a, l) => { const x = porLocal[l.id]; a.ordenes += x.ordenes; a.ingresos += x.ingresos; a.costo += x.costo; return a; }, { ordenes: 0, ingresos: 0, costo: 0 });
   const gan = tot.ingresos - tot.costo;
@@ -221,7 +225,7 @@ function renderGeneral() {
     const x30 = porLocal30[l.id];
     const mg30 = x30.ingresos > 0 ? (x30.ingresos - x30.costo) / x30.ingresos : 0;
     const peMes = mg30 > 0 ? cf / mg30 : 0;
-    const cfPeriodo = cf * 12 / 365 * dias;
+    const cfPeriodo = cfDelPeriodo(cf);
     const pePeriodo = mg30 > 0 ? cfPeriodo / mg30 : 0;
     const x = porLocal[l.id];
     const contrib = x.ingresos - x.costo;
@@ -233,7 +237,7 @@ function renderGeneral() {
   const gan30 = pe.reduce((s, r) => s + r.gan30, 0);
   const mgPond = ven30 > 0 ? gan30 / ven30 : 0;
   const peMesTot = mgPond > 0 ? cfTot / mgPond : 0;
-  const cfPerTot = cfTot * 12 / 365 * dias;
+  const cfPerTot = cfDelPeriodo(cfTot);
   const pePerTot = mgPond > 0 ? cfPerTot / mgPond : 0;
   const resTot = gan - cfPerTot;
   const avTot = pePerTot > 0 ? tot.ingresos / pePerTot * 100 : 0;
@@ -248,12 +252,12 @@ function renderGeneral() {
           <div style="font-size:10px;color:var(--muted);margin-top:2px">CF mensual ${n$(cf)} · Margen 30 días ${nPct(mg30 * 100)} · PE mensual ${n$(peMes)}</div>
         </div>
         <div style="text-align:right">
-          <div style="font-size:9px;color:var(--muted);letter-spacing:1px;text-transform:uppercase">PE del período</div>
+          <div style="font-size:9px;color:var(--muted);letter-spacing:1px;text-transform:uppercase">PE ${nomPE}</div>
           <div style="font-family:'Bebas Neue',sans-serif;font-size:22px;color:${color}">${n$(pePeriodo)}</div>
         </div>
       </div>
       <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin:10px 0 4px">
-        <span>Ventas del período: ${n$(ventas)}</span>
+        <span>${modoMes ? "Acumulado del mes" : "Ventas del período"}: ${n$(ventas)}</span>
         <span style="color:${colorAv(avance)};font-weight:700">${avance.toFixed(1)}% del PE</span>
       </div>
       <div style="background:var(--border);border-radius:4px;height:8px"><div style="width:${Math.min(avance, 100)}%;background:${colorAv(avance)};height:100%;border-radius:4px"></div></div>
@@ -263,7 +267,7 @@ function renderGeneral() {
           <div style="font-family:'Bebas Neue',sans-serif;font-size:20px;color:${ventas >= pePeriodo ? "var(--green)" : "var(--red)"}">${pePeriodo > 0 ? n$(Math.abs(pePeriodo - ventas)) : "—"}</div>
         </div>
         <div style="background:var(--s2);border:1px solid var(--border);border-radius:8px;padding:8px 12px">
-          <div style="font-size:9px;color:var(--muted);letter-spacing:1px;text-transform:uppercase">Resultado estimado</div>
+          <div style="font-size:9px;color:var(--muted);letter-spacing:1px;text-transform:uppercase">${modoMes ? "Resultado acumulado del mes" : "Resultado estimado"}</div>
           <div style="font-family:'Bebas Neue',sans-serif;font-size:20px;color:${resultado >= 0 ? "var(--green)" : "var(--red)"}">${resultado >= 0 ? "" : "−"}${n$(Math.abs(resultado))}</div>
         </div>
       </div>
@@ -304,12 +308,12 @@ function renderGeneral() {
       <div class="stitle">⚖️ Punto de equilibrio</div>
       <div style="font-size:11px;color:var(--muted);margin:-4px 0 12px;line-height:1.5">
         PE mensual = costo fijo ÷ margen de los últimos 30 días (${fmtFecha(d30)} → ${fmtFecha(h30)}).
-        El PE del período es la parte proporcional a los ${dias} día${dias > 1 ? "s" : ""} filtrados.
+        ${modoMes ? "Con el mes seleccionado, lo vendido en el mes se compara contra el PE del mes completo." : `El PE del período es la parte proporcional a los ${dias} día${dias > 1 ? "s" : ""} filtrados.`}
         Los costos fijos se cargan en ⚙️.
       </div>
       ${sinCF.length ? `<div style="font-size:11px;color:var(--mustard);margin-bottom:10px">⚠️ Sin costo fijo cargado: ${sinCF.join(", ")}</div>` : ""}
       ${peGlobal}
-      <div class="cc" style="margin-bottom:10px"><div class="ctitle">Avance sobre el punto de equilibrio del período</div><div class="cbox" style="height:${Math.max(200, (visibles.length + 1) * 40)}px"><canvas id="gPE"></canvas></div></div>
+      <div class="cc" style="margin-bottom:10px"><div class="ctitle">Avance sobre el punto de equilibrio ${nomPE}</div><div class="cbox" style="height:${Math.max(200, (visibles.length + 1) * 40)}px"><canvas id="gPE"></canvas></div></div>
       ${peHTML}
     </div>`;
 
