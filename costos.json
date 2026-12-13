@@ -1,13 +1,13 @@
 {
-  "ultimo_update": "2026-11",
+  "ultimo_update": "2026-12",
   "sucursales": {
-    "Bv. Sarmiento": 15500000,
-    "Terminal de Ómnibus": 9500000,
-    "Villa María Shopping": 7100000
+    "Bv. Sarmiento": 13000000,
+    "Terminal de Ómnibus": 9100000,
+    "Villa María Shopping": 6100000
   },
   "general": {
     "ven_sarmiento": 5700000,
-    "ven_shopping": 4100000,
+    "ven_shopping": 4000000,
     "kiosco": 5510000
   }
 }
