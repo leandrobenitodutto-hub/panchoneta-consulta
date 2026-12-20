@@ -235,7 +235,7 @@ const mColor = (m) => m>=60?"#48d888":m>=45?"#f0c040":m>=30?"#e87828":"#e04848";
 const isDelivery = (n) => { const s=(n||"").toLowerCase(); return s.includes("pedidos ya")||s.includes("pedix"); };
 const esPancho = (n) => { const s=(n||"").replace(/pedidos\s*ya/gi,"").replace(/pedix/gi,"").toLowerCase(); return (s.includes("pancho")||s.includes("hot dog"))&&!s.includes("desperdicio"); };
 const MULTS = [
-  {r:/^pancho \+ lata/i, m:1},
+  {r:/^pancho \+ /i, m:1},   // "Pancho + Lata", "Pancho + Fanta 500cc", etc. = 1 pancho
   {r:/amigo 4 panchos/i, m:4},
 ];
 const getMult = (n) => {
